@@ -1,5 +1,7 @@
 import hashlib
 import logging
+import os
+from pathlib import Path
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -7,6 +9,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
@@ -258,3 +261,11 @@ def citation(passage_id: UUID):
 )
 def management_alerts():
     raise HTTPException(501, "Detalhes dos alertas ainda indisponíveis.")
+
+
+# Em produção (imagem única do Render), a API também serve o frontend compilado, no mesmo domínio
+# que as rotas, o que mantém o cookie de sessão SameSite=strict funcionando. Montado por último
+# para que todas as rotas da API tenham prioridade.
+_frontend_dist = os.environ.get("FRONTEND_DIST")
+if _frontend_dist and Path(_frontend_dist).is_dir():
+    app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="frontend")

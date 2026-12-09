@@ -1,0 +1,62 @@
+# Blueprint do Render: PostgreSQL gerenciado + um serviço web Docker com API, worker e frontend.
+# Uso: Render → New → Blueprint → selecionar este repositório e a branch de deploy.
+# Variáveis com "sync: false" são preenchidas no painel do Render (não ficam no repositório).
+
+databases:
+  - name: ipbot-db
+    databaseName: ipbot
+    user: ipbot
+    plan: basic-256mb        # "free" também funciona, mas expira em ~30 dias
+    region: virginia
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: ipbot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter            # disco persistente exige plano pago; no "free", remova o bloco disk
+    region: virginia
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    disk:
+      name: documentos
+      mountPath: /data/documents
+      sizeGB: 1
+    envVars:
+      - key: POSTGRES_HOST
+        fromDatabase: { name: ipbot-db, property: host }
+      - key: POSTGRES_PORT
+        fromDatabase: { name: ipbot-db, property: port }
+      - key: POSTGRES_DB
+        fromDatabase: { name: ipbot-db, property: database }
+      - key: POSTGRES_USER
+        fromDatabase: { name: ipbot-db, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: ipbot-db, property: password }
+      - key: STORAGE_PATH
+        value: /data/documents
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_DEMO_ENABLED
+        value: "true"
+      - key: AUTH_DEMO_SSO_SECRET
+        generateValue: true
+      - key: AUTH_DEMO_USERS
+        value: '{"demo-empregado": {"name": "Pessoa empregada", "groups": ["clause-empregados"]}, "demo-gestor": {"name": "Pessoa gestora", "groups": ["clause-gestores"]}, "demo-gestao": {"name": "Gestão do acervo", "groups": ["clause-gestao-acervo"]}}'
+      # Geração opcional com Amazon Bedrock. Sem BEDROCK_MODEL_ID, a consulta funciona no modo extrativo.
+      - key: BEDROCK_MODEL_ID
+        sync: false
+      - key: BEDROCK_REGION
+        value: us-east-1
+      - key: BEDROCK_TIMEOUT_SECONDS
+        value: "5"
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_EC2_METADATA_DISABLED
+        value: "true"

@@ -50,9 +50,21 @@ docker compose up --build -d --wait
 ```
 
 Abra o frontend em <http://localhost:5173> e a documentação da API em <http://localhost:8000/docs>.
-O frontend inicial permite selecionar uma conta fictícia do simulador de SSO e conferir os temas importados.
+Entre com uma das contas fictícias do simulador de SSO. A **Consulta** responde perguntas com citações, cálculos, vigência e divergências; a **Gestão** envia documentos, acompanha o processamento e confere alertas.
 
 Consulte o [guia de desenvolvimento](docs/desenvolvimento.md) para importar o acervo, executar migrações, regenerar contratos e rodar os testes.
+
+### Deploy
+
+A aplicação publicada roda no **Render**: uma imagem única (`Dockerfile` na raiz) com frontend, API e worker, mais um PostgreSQL gerenciado, ambos declarados em `render.yaml`. O passo a passo, incluindo a carga do acervo e a publicação dos fatos curados, está em [docs/deploy-render.md](docs/deploy-render.md).
+
+### Documentação
+
+- [Especificação do MVP](docs/spec-ipbot.md) e [especificação do produto](docs/especificacao-clause.md)
+- [Arquitetura](docs/arquitetura-clause.md) (revisão mais recente) e [versão anterior](docs/ARQUITETURA.md)
+- [Especificação operacional e plano de capacidade](docs/spec-operacional-e-capacidade-ipbot.md) e [plano de entrega](docs/plano-entrega-9h-ipbot.md)
+- Decisões: [ADR 0001](docs/adr/0001-consulta-local-com-geracao-opcional.md) e [ADR 0002](docs/adr/0002-fila-de-ingestao-no-postgresql.md)
+- [Acervo e cenários](docs/acervo-e-cenarios-ipbot.md), [ambiente sem Docker](docs/ambiente-sem-docker.md) e [roteiros de validação](tests/e2e/README.md)
 
 ## Roadmap proposto de seis meses
 
