@@ -11,10 +11,12 @@ O deploy usa uma imagem única (`Dockerfile` na raiz) com o frontend compilado, 
 
 O desenvolvimento local continua com `compose.yaml`, `backend/Dockerfile` e `frontend/Dockerfile`.
 
+O `render.yaml` usa o **plano gratuito** no serviço e no banco. A seção [Planos e custos](#planos-e-custos) explica as limitações e como passar para o plano pago.
+
 ## Primeiro deploy
 
 1. No Render, use **New → Blueprint**, selecione este repositório e a branch de deploy (por exemplo, `main`).
-2. Confirme os recursos `ipbot-db` (PostgreSQL) e `ipbot` (serviço web com disco `documentos` em `/data/documents`).
+2. Confirme os recursos `ipbot-db` (PostgreSQL) e `ipbot` (serviço web Docker).
 3. Preencha as variáveis marcadas como `sync: false`, se for usar o Amazon Bedrock: `BEDROCK_MODEL_ID`, `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`. Sem elas, a consulta funciona no modo extrativo. A política mínima está em [`aws/bedrock-invoke-policy.example.json`](aws/bedrock-invoke-policy.example.json). Credenciais temporárias, com `AWS_SESSION_TOKEN`, expiram e não são indicadas para o deploy.
 4. Aguarde o health check em `/health/ready`, que só responde quando o banco está acessível e as migrações estão aplicadas.
 
@@ -24,7 +26,7 @@ O desenvolvimento local continua com `compose.yaml`, `backend/Dockerfile` e `fro
 
 Pela interface: entre com a conta **Gestão do acervo**, abra **Gestão**, crie os temas e envie os PDFs (o envio aceita vários arquivos de uma vez). O worker processa a fila em segundo plano.
 
-Pelo **Shell** do serviço no Render, depois de copiar a pasta do acervo para o container (por exemplo, para `/data/documents/acervo`), com uma subpasta por tema:
+No plano pago, também é possível usar o **Shell** do serviço, depois de copiar a pasta do acervo para o container (por exemplo, para `/data/documents/acervo`), com uma subpasta por tema:
 
 ```sh
 COLLECTION_PATH=/data/documents/acervo python -m app.import_collection
@@ -32,19 +34,30 @@ COLLECTION_PATH=/data/documents/acervo python -m app.import_collection
 
 ## Publicar os fatos curados
 
-Os prazos, valores, cálculos e a vigência dependem dos fatos curados, que não são criados pela ingestão. Depois que todas as versões estiverem `ready`, rode no **Shell** do serviço:
+Os prazos, valores, cálculos e a vigência dependem dos fatos curados, que não são criados pela ingestão. Publique-os depois que todas as versões estiverem `ready`.
 
-```sh
-python -m app.fatos.curadoria --strict
+**Plano gratuito (sem Shell):** com a sessão da conta **Gestão do acervo** aberta no site, abra o console do navegador (F12 → Console) e rode:
+
+```js
+await (await fetch("/api/fatos/curadoria", { method: "POST" })).json()
 ```
 
-A Gestão também pode publicar por `POST /api/fatos/curadoria`. Repetir a publicação é idempotente. Detalhes em [desenvolvimento.md](desenvolvimento.md#fatos-curados-e-regras--issue-14).
+A resposta lista os fatos publicados e os pendentes, com o motivo.
+
+**Plano pago:** no **Shell** do serviço, rode `python -m app.fatos.curadoria --strict`.
+
+Repetir a publicação é idempotente. Detalhes em [desenvolvimento.md](desenvolvimento.md#fatos-curados-e-regras--issue-14).
 
 ## Planos e custos
 
-- O `render.yaml` usa `starter` no serviço web e `basic-256mb` no banco. O disco persistente exige plano pago, e o Shell do Render também.
-- No plano `free`, remova o bloco `disk`. Os originais enviados se perdem a cada reinício ou deploy (os metadados continuam no banco), o serviço dorme após 15 minutos sem uso e o PostgreSQL gratuito expira em cerca de 30 dias.
-- A cobrança é proporcional ao tempo de uso. Uma alternativa é validar no plano gratuito e mudar para `starter` perto da apresentação.
+O `render.yaml` está no **plano gratuito** (`plan: free`), que não exige pagamento pelos recursos. Limitações:
+
+- **O serviço dorme** após 15 minutos sem uso. A primeira visita depois disso leva de 30 a 60 segundos. Abra o site alguns minutos antes de apresentar.
+- **Não há disco persistente.** Os PDFs originais ficam no sistema de arquivos do container e se perdem a cada deploy, reinício e hibernação. Temas, versões, trechos, citações e fatos continuam no banco, então as respostas e os trechos citados seguem funcionando, mas **abrir o PDF original** de uma citação falha até o arquivo ser reenviado. Reenviar o mesmo PDF pela Gestão restaura o original, sem duplicar a versão.
+- **Não há Shell.** A publicação dos fatos é feita pelo navegador, como descrito acima.
+- **O PostgreSQL gratuito expira** em cerca de 30 dias.
+
+Para a apresentação, o plano pago evita essas limitações e é cobrado proporcionalmente ao tempo de uso. No `render.yaml`, troque `plan: free` por `plan: starter` no serviço e por `plan: basic-256mb` no banco, e descomente o bloco `disk`. O Render passa a pedir um cartão.
 
 ## Validar o deploy
 

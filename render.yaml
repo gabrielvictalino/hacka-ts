@@ -6,7 +6,7 @@ databases:
   - name: ipbot-db
     databaseName: ipbot
     user: ipbot
-    plan: basic-256mb        # "free" também funciona, mas expira em ~30 dias
+    plan: free               # expira em ~30 dias; para a apresentação, "basic-256mb" (pago)
     region: virginia
     postgresMajorVersion: "17"
 
@@ -16,14 +16,15 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    plan: starter            # disco persistente exige plano pago; no "free", remova o bloco disk
+    plan: free               # dorme após 15 min sem uso e não tem disco nem Shell
     region: virginia
     healthCheckPath: /health/ready
     autoDeploy: true
-    disk:
-      name: documentos
-      mountPath: /data/documents
-      sizeGB: 1
+    # Plano pago (starter): descomente para manter os PDFs originais entre deploys e reinícios.
+    # disk:
+    #   name: documentos
+    #   mountPath: /data/documents
+    #   sizeGB: 1
     envVars:
       - key: POSTGRES_HOST
         fromDatabase: { name: ipbot-db, property: host }
